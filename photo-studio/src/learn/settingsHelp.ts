@@ -1,0 +1,301 @@
+/**
+ * Plain-language explanation of every setting, keyed like the registry.
+ */
+export interface HelpEntry {
+  what: string;
+  increase: string;
+  decrease: string;
+  when: string;
+  mistakes: string;
+  related: string[];
+  /** Extra note on how the simulation implements it. */
+  simulation?: string;
+}
+
+const h = (what: string, increase: string, decrease: string, when: string, mistakes: string, related: string[], simulation?: string): HelpEntry => ({
+  what,
+  increase,
+  decrease,
+  when,
+  mistakes,
+  related,
+  simulation,
+});
+
+export const HELP: Record<string, HelpEntry> = {
+  // ------------------------------------------------------------ Camera
+  'camera.distance': h(
+    'How far the camera physically stands from the pivot (the subject). Changing it is "dollying": the camera moves, the lens stays the same.',
+    'The camera backs away. The subject gets smaller, perspective flattens (features look more natural, the background looks closer and bigger relative to the subject), and depth of field gets deeper.',
+    'The camera moves closer. The subject fills more of the frame and perspective gets exaggerated (noses grow, ears shrink, backgrounds recede). Depth of field gets shallower.',
+    'Use distance to control perspective. First decide how much "stretch" you want, then pick a focal length that frames the subject from there.',
+    'Zooming in when you mean to move closer, or the other way round. The framing can match, but the perspective is completely different. Also, going too close with a wide lens on faces.',
+    ['camera.focalLength', 'camera.aperture', 'camera.focusDistance'],
+  ),
+  'camera.azimuth': h(
+    'The camera\'s horizontal position around the subject. 0° is straight in front; positive values move the camera to the right.',
+    'The camera circles to the right. You see more of the subject\'s left side, and the lights stay where they are, so the lighting pattern on the face changes.',
+    'The camera circles to the left.',
+    'Find the best angle of the subject (a three-quarter view for faces and cars), or move to the "short side" so the shadow side faces the camera.',
+    'Forgetting that lights stay put while you orbit, so a nice Rembrandt pattern turns into split or flat light.',
+    ['camera.elevation', 'light.azimuth'],
+  ),
+  'camera.elevation': h(
+    'The camera\'s height angle around the pivot. Positive looks down on the subject, negative looks up at it.',
+    'A high angle: the subject looks smaller, more vulnerable, and the jawline is slimmed.',
+    'A low angle: the subject looks taller, more powerful and dominant. Common in music videos and hero shots.',
+    'Eye level is neutral. Change it on purpose to change the emotional reading of the subject.',
+    'Shooting faces from far below with a wide lens (unflattering nostrils and chin) unless that is the intent.',
+    ['camera.distance', 'camera.focalLength', 'camera.roll'],
+  ),
+  'camera.targetX': h('Sideways position of the pivot point the camera looks at and orbits around.', 'Moves the pivot to the right.', 'Moves the pivot to the left.', 'Reframe the subject off-centre (for example onto a thirds line) without rotating the camera.', 'Panning the pivot far from the subject, so orbiting swings the camera wildly.', ['camera.azimuth']),
+  'camera.targetY': h('Height of the pivot point the camera looks at.', 'Frames higher on the subject (more headroom above, less body).', 'Frames lower.', 'Adjust headroom, or level a low/high camera.', 'Leaving too much empty headroom above a portrait.', ['camera.elevation']),
+  'camera.targetZ': h('Depth position of the pivot point.', 'Moves the pivot towards the front.', 'Moves the pivot towards the back.', 'Orbit around a point in front of or behind the subject.', 'Losing track of where the pivot is. Use the studio view to see it.', ['camera.distance']),
+  'camera.focalLength': h(
+    'The lens focal length, which sets the field of view (how much of the scene the frame takes in). Changing it is "zooming": the camera stays put. 50 mm on full frame is roughly "normal"; under 35 mm is wide, over 70 mm is telephoto.',
+    'Narrower field of view (zoom in). The subject gets bigger without moving, the background is magnified (so it looks compressed), and depth of field gets shallower at the same framing distance.',
+    'Wider field of view (zoom out). More of the scene fits; in itself it does not change perspective, but wide lenses invite you to get closer, which does.',
+    'Portraits: 85–135 mm. Environmental portraits: 35 mm. Landscapes and interiors: 16–24 mm. Products: 90–100 mm. Long telephoto stacks background layers together.',
+    'Thinking focal length "distorts" faces. Distance does; focal length only crops. Also, using a wide lens far away and cropping later, which wastes resolution.',
+    ['camera.distance', 'camera.aperture', 'camera.aspect'],
+    'Physical: a full-frame sensor (36 × 24 mm) with an ideal rectilinear lens. No lens distortion is simulated.',
+  ),
+  'camera.roll': h(
+    'Rotation of the camera around the lens axis (a "Dutch angle").',
+    'Tilts the horizon clockwise.',
+    'Tilts it counter-clockwise.',
+    'A strong tilt adds tension, unease or energy (thrillers, music videos). Zero keeps the image calm and level.',
+    'A slight accidental tilt of 1–3°, which just looks like a mistake. Either level it or tilt with conviction.',
+    ['overlays.horizon'],
+  ),
+  'camera.aperture': h(
+    'The lens opening, as an f-number (focal length ÷ opening diameter). A smaller number means a bigger opening.',
+    'A higher f-number (f/8, f/16) is a smaller opening: deeper depth of field, more of the scene in focus. On a real camera it also lets in less light.',
+    'A lower f-number (f/1.4, f/2) is a bigger opening: shallow depth of field, a softer background and more light.',
+    'Portraits: f/1.8–2.8 for separation. Groups and products: f/5.6–11. Landscapes: f/8–11. Night: wide open.',
+    'Shooting so wide open that only one eye is sharp. Also, expecting f/1.4 to blur a background that sits right behind the subject: blur depends on the background\'s distance too.',
+    ['camera.focusDistance', 'camera.focalLength', 'camera.distance', 'effects.exposure'],
+    'Physical thin-lens blur circle (CoC = f²|d−s| / N·d·(s−f)). Exposure is not tied to aperture here; the simulation assumes shutter speed/ISO compensate, so changing aperture changes only depth of field. Use Exposure to set brightness.',
+  ),
+  'camera.focusDistance': h(
+    'The distance from the camera to the plane that is perfectly sharp. Only used when autofocus is off. You can also double-click the viewport to focus on whatever is under the cursor.',
+    'Moves the focus plane further away.',
+    'Moves it closer.',
+    'Focus on the eyes for portraits, on the leading feature for products and cars. Back-focus (behind the subject) is a common miss.',
+    'Focusing on the tip of the nose or the ears instead of the eyes at wide apertures.',
+    ['camera.aperture', 'camera.autoFocus', 'overlays.focusGuide'],
+  ),
+  'camera.autoFocus': h(
+    'Keeps focus locked on the subject\'s key point (the eyes, a car\'s headlight, a product label) even as you move the camera.',
+    'On: the focus distance tracks the subject.',
+    'Off: focus stays at the manual distance, like a manual-focus lens.',
+    'Leave it on while composing. Turn it off to explore focus placement, or to throw the subject deliberately out of focus.',
+    'Expecting autofocus to choose the right subject in a busy frame. Real AF often grabs the nearest contrast.',
+    ['camera.focusDistance'],
+  ),
+  'camera.dofEnabled': h(
+    'Turns depth-of-field simulation on or off. Off renders everything perfectly sharp, like a pinhole camera.',
+    'On: blur appears in front of and behind the focus plane, according to aperture, focal length and distance.',
+    'Off: everything is sharp (useful for judging lighting).',
+    'Keep it on to judge real-looking images.',
+    'Judging a shallow-focus look with DoF switched off.',
+    ['camera.aperture'],
+    'Approximation: a single-pass, depth-aware gather blur driven by the physical CoC. There is no partial occlusion (you cannot see "behind" foreground blur) and no cat-eye or onion-ring bokeh.',
+  ),
+  'camera.dofQuality': h('Number of samples used to build the out-of-focus blur.', 'Smoother bokeh with less noise, but slower.', 'Faster, with grainier blur at large apertures.', 'Use High for final captures, Low on slow machines.', 'Expecting quality to change how much blur there is. It only changes how clean the blur looks.', ['camera.dofEnabled']),
+  'camera.aspect': h(
+    'The shape of the frame (width : height). Changes how much fits horizontally versus vertically.',
+    'Wider ratios (16:9, 2.39:1) feel cinematic and emphasise landscape, movement and space around subjects.',
+    'Taller ratios (4:5, 9:16) suit portraits, people standing and phone screens.',
+    '3:2 classic still photo · 4:5 social portrait · 16:9 video · 2.39:1 cinema · 1:1 square.',
+    'Composing for one ratio and cropping to another later, so key elements get cut off.',
+    ['camera.focalLength', 'overlays.grid'],
+  ),
+
+  // ------------------------------------------------------------ Lights
+  'light.enabled': h('Switches this light on or off without losing its settings.', 'On.', 'Off.', 'Toggle lights one by one to see what each contributes. Real lighting directors do exactly this.', 'Adding more lights before you understand what the first one does.', ['light.intensity']),
+  'light.type': h(
+    'The kind of source. Spot: a cone of light (fresnel, profile, flash). Point: a bare bulb radiating in every direction. Area: a rectangle of soft light (softbox, window, reflector). Directional: parallel rays from very far away (the sun).',
+    '-',
+    '-',
+    'Spot to control where light falls. Point for practical bulbs. Area for soft, flattering light. Directional for sunlight.',
+    'Using a small hard source and expecting soft shadows. Softness comes from the source\'s apparent size.',
+    ['light.width', 'light.outerAngle', 'light.shadowSoftness'],
+    'Spot, point and directional lights use physical inverse-square falloff and shadow maps. Area lights use physically based LTC shading (real soft highlights). three.js area lights cannot cast shadows, so a co-located soft spot light carries 60% of the light to produce one (approximation).',
+  ),
+  'light.azimuth': h(
+    'Where the light sits around the subject. 0° is in front of the subject (beside the camera at default framing), ±90° is to the side, 180° is behind.',
+    'Moves the light round to the camera\'s right.',
+    'Moves the light round to the camera\'s left.',
+    'Front (0°): flat, shadowless. 30–45°: loop/Rembrandt, classic modelling. 90°: split light, drama. 135–180°: rim/back light.',
+    'Placing every light near the camera, which flattens the subject.',
+    ['light.elevation', 'camera.azimuth'],
+  ),
+  'light.elevation': h(
+    'How high the light is above the subject\'s centre, as an angle.',
+    'Higher: shadows fall downwards (under the nose, eyes, chin). Very high gives "raccoon eyes".',
+    'Lower: shadows rise. Below 0° is "under-lighting", the horror-film look.',
+    'About 30–45° looks natural, like the sun or a ceiling light. A low sun gives long dramatic shadows.',
+    'Lights so high the eye sockets go black, with no catchlights.',
+    ['light.azimuth', 'light.distance'],
+  ),
+  'light.distance': h(
+    'How far the light is from the subject.',
+    'Further: the light gets dimmer (inverse-square: twice the distance = a quarter of the light), more even across the scene, and harder (the source looks smaller from the subject).',
+    'Closer: brighter, softer (the source looks bigger), and it falls off quickly across the scene, so the background goes dark.',
+    'Bring a softbox close for soft light and a dark background. Move it back for even illumination of a group.',
+    'Forgetting inverse-square: moving a light from 1 m to 2 m costs 2 stops, not 1.',
+    ['light.intensity', 'light.width', 'light.shadowSoftness'],
+  ),
+  'light.aimYaw': h(
+    'Turns the light sideways away from pointing straight at the subject ("feathering").',
+    'Aims to the right of the subject.',
+    'Aims to the left.',
+    'Feather a light so the subject sits in its softer, dimmer edge, or so spill goes onto (or off) the background.',
+    'Not realising a feathered spot may miss the subject completely. Watch the outer beam angle.',
+    ['light.aimPitch', 'light.outerAngle'],
+  ),
+  'light.aimPitch': h('Tilts the light up or down away from pointing straight at the subject.', 'Aims higher.', 'Aims lower.', 'Keep a hair light off the shoulders, or skim light across the floor.', 'Aiming a background light so it spills onto the subject.', ['light.aimYaw']),
+  'light.intensity': h(
+    'How much light the source emits. Units: candela for spot/point, lux for directional, nits for area lights.',
+    'Brighter subject, stronger highlights. Compared with other lights, it raises this light\'s share of the lighting ratio.',
+    'Dimmer.',
+    'Balance lights against each other: key brightest, fill 1/2–1/8 of it (1–3 stops less), rim to taste.',
+    'Fixing an underexposed image by cranking every light instead of using Exposure, which destroys your ratios.',
+    ['light.distance', 'effects.exposure'],
+  ),
+  'light.hue': h(
+    'The colour of the light (gel colour). 0° red, 30° orange (tungsten), 60° yellow, 120° green, 190° cyan, 240° blue, 300° magenta.',
+    'Shifts the colour around the colour wheel.',
+    'Shifts it the other way.',
+    'Warm (≈30°) to imitate tungsten or sunset, cool (≈210°) for moonlight or shade, complementary pairs for punchy contrast.',
+    'Mixing several strong colours randomly. Pick a colour scheme (complementary, analogous) instead.',
+    ['light.saturation', 'effects.temperature'],
+  ),
+  'light.saturation': h('How strong the light\'s colour is. 0 is pure white.', 'A deeper, more saturated gel.', 'Closer to neutral white.', 'Subtle (0.05–0.15) for natural warm or cool light, strong (0.7+) for creative gels and neon.', 'Saturated light on skin at high intensity, which clips one colour channel and looks blotchy.', ['light.hue']),
+  'light.range': h(
+    'A distance beyond which the light fades to nothing. 0 means unlimited (pure inverse-square).',
+    'The light reaches further.',
+    'The light is cut off sooner. Useful to keep a practical lamp from lighting the whole set.',
+    'Limit practical bulbs to their area.',
+    'Using range to fake falloff. Real falloff comes from distance; range is an artificial cut-off.',
+    ['light.distance'],
+    'Approximation: three.js multiplies inverse-square by a smooth window that reaches zero at the range.',
+  ),
+  'light.innerAngle': h('Full angle of the bright core of the spot beam. Between the inner and outer angles the light fades out.', 'A larger even-brightness core: a softer-looking pool edge if it is close to the outer angle.', 'A smaller hot centre with a longer fade (soft edge).', 'Make the inner angle close to the outer angle for a hard-edged theatrical pool, or much smaller for a soft fall-off.', 'Setting it larger than the outer angle (it is clamped).', ['light.outerAngle'], 'Approximation: three.js uses a smooth penumbra between the angles rather than a measured beam profile.'),
+  'light.outerAngle': h('Full angle of the spot beam\'s edge. Nothing beyond it is lit.', 'A wider beam covering more of the set.', 'A narrower beam: a tight pool of light, more control, more drama.', 'Narrow (15–30°) for stage and noir looks, wide (60–90°) to imitate a flash or flood.', 'Pointing a narrow beam at the subject and then moving the light, so the beam misses.', ['light.innerAngle', 'light.aimYaw']),
+  'light.castShadow': h('Whether this light casts shadows.', 'On: real shadows, and the light is blocked by objects.', 'Off: the light passes through everything (cheaper, but unrealistic).', 'Keep it on for key lights. Fills can sometimes go without.', 'A rim light with shadows off lighting the face through the head.', ['light.shadowSoftness'], 'Shadow maps. Area-light shadows come from a companion spot light (approximation).'),
+  'light.shadowSoftness': h(
+    'How blurred the shadow edge is.',
+    'Softer, wider shadow transitions, as from a larger source.',
+    'Crisper, harder edges, as from a small or distant source.',
+    'Match it to the source: a bare bulb or the sun (hard), a softbox (soft).',
+    'Soft shadows from a tiny distant source. In reality softness comes from source size relative to distance.',
+    ['light.width', 'light.distance'],
+    'Approximation: a percentage-closer filter on the shadow map. Unlike real penumbrae, it does not get wider with distance from the occluder. For area lights the panel size and distance are added in automatically.',
+  ),
+  'light.shadowBias': h('A technical offset that prevents "shadow acne" (striped self-shadowing).', 'Fewer acne artefacts, but shadows may detach ("peter-panning").', 'Shadows hug contact points, but acne may appear.', 'Only adjust it if you see stripes or floating shadows.', 'Using large values, which detaches shadows from objects.', ['light.castShadow'], 'Rendering artefact control, not a photographic property.'),
+  'light.width': h('Width of the area light panel.', 'A bigger source: softer shadows, broader highlights, more wrap around the subject.', 'A smaller source: harder light, smaller crisper highlights.', 'Strip boxes (narrow) for rim and car highlights, big panels for soft portraits.', 'Changing size without compensating intensity: total output scales with area.', ['light.height', 'light.distance']),
+  'light.height': h('Height of the area light panel.', 'A taller source.', 'A shorter source.', 'Tall strips (0.3 × 2 m) draw long vertical highlights on glass and cars.', 'Same as width: output scales with area.', ['light.width']),
+
+  // ------------------------------------------------------------ Environment
+  'environment.ambient': h(
+    'Soft, directionless light from the sky and ground (bounce from the room).',
+    'Shadows fill in: lower contrast and an "open" feel.',
+    'Shadows go darker and only your lights matter, as in a black studio.',
+    'Raise it outdoors or in white rooms. Keep it low in a studio for full control.',
+    'Leaving ambient high and wondering why the lighting looks flat.',
+    ['environment.reflections', 'light.intensity'],
+    'Approximation of global illumination: a hemisphere light (sky colour above, ground colour below). Light does not really bounce from your key off walls.',
+  ),
+  'environment.reflections': h('Strength of the surroundings seen in glossy surfaces, and of the soft light they give.', 'Stronger reflections in paint, chrome, eyes and glass, plus more soft fill.', 'Glossy surfaces look darker and more dependent on your lights.', 'Raise it for cars and products outdoors, lower it in a dark studio.', 'High reflections in a "black studio", which makes it look grey and lit.', ['environment.ambient'], 'Approximation: image-based lighting from a generic procedural room, not the actual set.'),
+  'environment.backdropColor': h('Colour of the backdrop or main set surface.', '-', '-', 'Mid-grey can be made darker or lighter just with light. White for high-key, black for low-key.', 'A saturated backdrop that bounces coloured light back onto the subject. In reality it would. Here only a little ambient does.', ['environment.ambient']),
+  'environment.haze': h(
+    'Atmospheric haze, fog or smoke density.',
+    'Distant things fade into the haze colour, giving a sense of depth and mood.',
+    'Clearer air: crisp distant detail and more contrast.',
+    'A little haze adds depth to cinematic shots. Heavy haze suits noir and neon.',
+    'Too much haze flattens the whole image and kills the blacks.',
+    ['environment.ambient'],
+    'Approximation: exponential distance fog. It does not scatter light, so there are no visible beams.',
+  ),
+  'environment.sunEnabled': h('Turns the sun on or off in outdoor scenes.', 'Hard directional light with crisp shadows.', 'Overcast, soft light from the sky only.', 'Turn it off to simulate overcast or shade.', '-', ['environment.sunElevation']),
+  'environment.sunElevation': h(
+    'Height of the sun above the horizon. Its colour warms as it gets lower.',
+    'Midday: hard, top-down light, short shadows, neutral colour, harsh on faces.',
+    'Golden hour: long shadows, warm low light, glowing backlight.',
+    'Shoot portraits and cinematic scenes with the sun below about 15°.',
+    'Portraits at noon with the sun overhead (dark eye sockets).',
+    ['environment.sunAzimuth', 'environment.haze'],
+    'Sun colour follows a blackbody approximation (2200 K near the horizon to 5800 K high). No real atmospheric scattering.',
+  ),
+  'environment.sunAzimuth': h('The sun\'s compass direction around the scene.', 'Moves the sun clockwise.', 'Moves it counter-clockwise.', 'Behind the subject: backlight and rim. To the side: modelling. Behind the camera: flat front light.', 'Shooting with the sun behind you and getting flat, squinting portraits.', ['environment.sunElevation']),
+  'environment.sunIntensity': h('Brightness of the sun.', 'Brighter sunlight, deeper relative shadows.', 'Weaker sun, as through haze or thin cloud.', 'Balance it against the ambient sky to set outdoor contrast.', '-', ['environment.ambient']),
+  'environment.practicals': h('Brightness of lights that are part of the set (lamps, neon, fluorescent tubes, windows).', 'Practicals glow more and light their surroundings.', 'Practicals dim down, so your own lights dominate.', 'Practicals in frame sell the location. Balance them with your key so both read.', 'Practicals so bright they clip and bloom over everything.', ['effects.bloomIntensity']),
+  'environment.wetFloor': h('Adds a real reflective wet layer to the floor.', 'On: lights and the subject reflect in the floor.', 'Off: a matte floor.', 'Night streets, automotive and neon looks.', 'It costs performance: the scene is rendered twice.', ['environment.reflections'], 'Physically based planar reflection, blurred to look wet.'),
+
+  // ------------------------------------------------------------ Subject
+  'subject.color': h('Base colour of the subject\'s main material.', '-', '-', 'Change it to see how colour affects light absorption: dark subjects need more light.', 'Judging exposure on a very dark or very light subject. Meters assume mid-grey.', ['subject.roughness']),
+  'subject.roughness': h('Microscopic surface roughness: how blurry reflections are.', 'More matte: highlights spread wide and dim, the surface shows its colour.', 'Glossier: small sharp highlights; the surface mirrors its surroundings and lights.', 'Watch how a glossy surface shows the shape of the light source while a matte one shows its direction.', 'Lighting glossy objects with small sources and getting tiny hot specks instead of smooth highlights.', ['subject.metalness', 'light.width']),
+  'subject.metalness': h('Whether the material behaves like metal (reflections tinted by its colour) or a dielectric (paint, plastic, skin).', 'Metallic: no diffuse colour, all reflection.', 'Non-metal: diffuse colour under a clear reflection.', 'Metals are lit almost entirely by what they reflect: shape your lights and the environment.', 'Metal under a dark environment looks black.', ['subject.roughness', 'environment.reflections']),
+  'subject.rotation': h('Turns the subject on a turntable, with camera and lights fixed.', 'Rotates counter-clockwise from above.', 'Rotates clockwise.', 'Turn a face towards or away from the key light to switch between broad and short lighting.', '-', ['light.azimuth', 'camera.azimuth']),
+
+  // ------------------------------------------------------------ Effects
+  'effects.exposure': h(
+    'Overall image brightness in stops (EV). +1 doubles the light reaching the sensor, −1 halves it.',
+    'Brighter. Highlights eventually clip to white.',
+    'Darker. Shadow detail eventually crushes to black.',
+    'Set exposure so the most important tone (skin, product) sits where you want it. Expose for the highlights in high-contrast scenes.',
+    'Using exposure to fix lighting ratios. It brightens everything equally.',
+    ['effects.contrast', 'effects.highlights', 'light.intensity'],
+    'Physical: a linear multiply on scene light before the tone curve, like shutter or ISO.',
+  ),
+  'effects.contrast': h('Difference between dark and light tones around middle grey.', 'Punchier: darker darks, brighter brights, more drama.', 'Flatter: a faded, softer, more "filmic" or vintage look.', 'Low-key and noir: high. Airy, vintage: low.', 'Too much contrast crushes shadow detail and clips skin highlights.', ['effects.highlights', 'effects.shadows', 'effects.toneMapping']),
+  'effects.highlights': h('Brightness of the brightest tones only.', 'Brighter highlights, more glow (risk of clipping).', 'Recovers detail in bright areas such as skies, skin shine and white clothing.', 'Pull highlights down when a bright sky or face is losing detail.', 'Pulling highlights too far, which gives grey, muddy whites.', ['effects.exposure', 'effects.shadows']),
+  'effects.shadows': h('Brightness of the darkest tones only.', 'Lifts shadows: more detail, less contrast, a matte "faded film" look at high values.', 'Deepens shadows: more mood and contrast.', 'Lift for airy or vintage, deepen for moody or noir.', 'Lifting shadows to rescue bad lighting, which reveals noise and looks flat.', ['effects.highlights', 'environment.ambient']),
+  'effects.saturation': h('Intensity of colours. 0 is black and white.', 'More vivid colours.', 'Muted colours, down to monochrome.', 'Desaturate for moody or noir. Boost slightly for travel and neon.', 'Oversaturated skin turns orange.', ['effects.colorIsolation', 'light.saturation']),
+  'effects.sharpness': h('Edge contrast (unsharp mask). Negative values soften the image.', 'Crisper fine detail; at extremes, halos around edges.', 'Softer: a dreamy, vintage or diffusion-filter look.', 'Product and automotive: a little sharpening. Vintage and beauty: soften.', 'Over-sharpening, which creates white halos and amplifies grain.', ['effects.grain'], 'Image processing, applied after the tone curve.'),
+  'effects.grain': h('Random texture like film grain.', 'More visible texture: grittier, more analogue.', 'Cleaner, more digital.', 'Film emulation, noir, music videos. A little grain also hides banding.', 'Heavy grain on a clean commercial image.', ['effects.grainSize', 'effects.sharpness'], 'Approximation: luminance-weighted procedural noise, strongest in the mid-tones like real film.'),
+  'effects.grainSize': h('Size of the grain particles, relative to a 1080-line frame.', 'Coarser grain, like fast film (ISO 800–3200) or 16 mm.', 'Finer grain, like slow film (ISO 100).', 'Coarse for gritty looks, fine for subtle texture.', '-', ['effects.grain']),
+  'effects.temperature': h(
+    'White balance along the blue–amber axis.',
+    'Warmer (more amber). Mimics tungsten light, sunset, nostalgia.',
+    'Cooler (more blue). Mimics shade, moonlight, a clinical or melancholic mood.',
+    'Neutralise colour casts, or push them deliberately for mood.',
+    'Over-warming skin, which turns orange.',
+    ['effects.tint', 'light.hue'],
+    'Approximation: per-channel gains on linear light before the tone curve, not a full chromatic adaptation.',
+  ),
+  'effects.tint': h('White balance along the green–magenta axis.', 'More magenta. Counteracts green fluorescent light.', 'More green. Imitates fluorescent or "Matrix" looks.', 'Correct fluorescent casts (parking garages) or add a stylised colour.', 'Green skin from uncorrected fluorescent light.', ['effects.temperature']),
+  'effects.gamma': h('A mid-tone power curve: brightens or darkens the middle tones while leaving pure black and white in place.', 'Brighter mid-tones, a lighter airy feel.', 'Darker, richer mid-tones.', 'Fine-tune the overall density after exposure.', 'Using gamma instead of exposure for large changes.', ['effects.exposure', 'effects.contrast']),
+  'effects.toneMapping': h(
+    'How scene brightness (which can be far above white) is compressed into the displayable range: the camera or film "response curve".',
+    '-',
+    '-',
+    'AgX: gentle, natural highlight roll-off. ACES: punchy cinematic contrast. Neutral: faithful colours. Linear: digital-style hard clipping, to show what tone mapping saves you from.',
+    'Judging highlight clipping in Linear mode and blaming the lighting.',
+    ['effects.exposure', 'effects.contrast'],
+  ),
+  'effects.bloomIntensity': h('Glow that bleeds around very bright areas, like light scattering in the lens.', 'Stronger, wider glow around highlights and practicals.', 'Cleaner, sharper highlights.', 'Neon, night, dreamy and vintage looks.', 'Heavy bloom on everything, which looks like a smeared lens.', ['effects.bloomThreshold', 'effects.bloomRadius'], 'Approximation of lens and sensor glare (thresholded, multi-scale blur).'),
+  'effects.bloomThreshold': h('How bright an area must be before it blooms.', 'Only the very brightest sources glow.', 'More of the image glows, giving a soft "Pro-Mist filter" look.', 'High threshold for realism, low for diffusion-filter looks.', '-', ['effects.bloomIntensity']),
+  'effects.bloomRadius': h('How far the glow spreads.', 'A wider, softer halo.', 'A tight glow close to the source.', '-', '-', ['effects.bloomIntensity']),
+  'effects.lensFlare': h('Ghosts, streaks and starbursts when a bright light (or the sun) is in or near the frame and not blocked.', 'Stronger flare artefacts.', 'Cleaner, more contrasty images.', 'Backlit cinematic shots, sun flares, music videos. It only appears when a light is visible to the lens.', 'Flare everywhere, which looks cheap. Real flare comes from a source in or near the frame.', ['light.azimuth', 'environment.sunAzimuth'], 'Artistic approximation: procedural ghosts and streaks placed by projecting real light positions, with depth-based occlusion.'),
+  'effects.chromaticAberration': h('Colour fringing at high-contrast edges towards the frame corners: different wavelengths focus at slightly different sizes.', 'Stronger red/blue fringes towards the edges (a cheap lens or vintage look).', 'A cleaner, more modern lens.', 'Small amounts add analogue character to neon, vintage and music-video looks.', 'Heavy fringing on a product or architecture shot.', ['effects.vignette'], 'Approximation: lateral (radial) CA by scaling red and blue differently.'),
+  'effects.vignette': h('Darkening towards the corners of the frame.', 'Stronger corners, pulling the eye to the centre.', 'Even brightness across the frame.', 'Portraits and moody images. Remove it for products on white.', 'Obvious grey blobs in the corners of a bright image.', ['effects.vignetteSoftness'], 'Approximation of optical vignetting, applied to linear light before the tone curve.'),
+  'effects.vignetteSoftness': h('How gradually the vignette fades in.', 'Starts near the centre and fades gently.', 'Concentrated hard in the corners.', '-', '-', ['effects.vignette']),
+  'effects.colorIsolation': h('Keeps only one range of hues in colour and turns everything else grey ("colour splash").', 'On: only the chosen hue stays coloured.', 'Off: normal colour.', 'Draw attention to one coloured element: a red coat, a neon sign.', 'Over-using it. It is a strong, dated effect when not motivated.', ['effects.isolationHue', 'effects.saturation']),
+  'effects.isolationHue': h('Which hue stays in colour (0° red, 60° yellow, 120° green, 190° cyan, 240° blue, 300° magenta).', '-', '-', 'Pick the hue of your subject\'s key colour.', '-', ['effects.isolationRange']),
+  'effects.isolationRange': h('How wide a band of hues is kept.', 'More neighbouring hues stay coloured.', 'Only a precise hue survives.', 'Widen it until your subject\'s colour fully shows.', 'Too wide catches skin tones (orange) when isolating red.', ['effects.isolationHue']),
+
+  // ------------------------------------------------------------ Overlays
+  'overlays.grid': h('Composition guides drawn over the viewport (never in the captured image).', '-', '-', 'Thirds: put eyes or horizons on the lines. Phi grid: a tighter golden-ratio layout. Centre cross: symmetrical compositions.', 'Treating the grid as a rule rather than a starting point.', ['camera.aspect']),
+  'overlays.focusGuide': h('Highlights in green the area that falls within acceptable sharpness (circle of confusion under 0.029 mm, the full-frame standard).', 'On: you can see exactly how deep your depth of field is.', 'Off.', 'Check that both eyes, or the whole product, are inside the green zone.', 'Forgetting that "acceptably sharp" depends on output size: big prints need stricter focus.', ['camera.aperture', 'camera.focusDistance']),
+  'overlays.focusPoint': h('Shows where autofocus is locked on the subject.', '-', '-', '-', '-', ['camera.autoFocus']),
+  'overlays.lightHelpers': h('Draws light gizmos in the camera view (never in captures).', '-', '-', 'See which light is where while composing.', '-', ['overlays.overheadMap']),
+  'overlays.overheadMap': h('A top-down lighting diagram: camera, subject, lights and their beams. You can drag lights in it.', '-', '-', 'Read and rebuild lighting setups the way photographers sketch them.', '-', ['light.azimuth', 'light.distance']),
+  'overlays.horizon': h('A level line that shows the camera roll.', '-', '-', 'Keep horizons level, or tilt on purpose.', '-', ['camera.roll']),
+};
+
+export function helpFor(key: string): HelpEntry | undefined {
+  return HELP[key];
+}
